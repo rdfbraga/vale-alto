@@ -103,7 +103,7 @@ video { background: #000; max-height: 60vh; }
 .loading { color: var(--muted); font-family: var(--mono); font-size: 14px; }
 
 .next { margin-top: 34px; background: #0d0e10; border: 1px dashed var(--amber); border-radius: 6px; padding: 16px; }
-.next pre { margin: 0; white-space: pre-wrap; font-family: var(--mono); font-size: 15px; color: var(--ink); }
+.next pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 15px; color: var(--ink); }
 
 /* paper documents */
 .paper { background: var(--paper); color: var(--paper-ink); max-width: 780px; margin: 0 auto 18px; border-radius: 3px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
@@ -201,7 +201,12 @@ video { background: #000; max-height: 60vh; }
 .viewer-body.big .paper-in h2 { font-size: 30px; }
 .viewer-body.big .ptable table { font-size: 21px; }
 .viewer-body.big > img { max-width: 1400px; }
-.accuse-card { margin-top: 12px; border-left-color: var(--red); }
+.guess { margin-top: 34px; background: #17130c; border: 1px solid #5a4520; border-radius: 6px; padding: 16px; display: grid; gap: 8px; }
+.guess h3 { font-size: 20px; }
+.guess p { margin: 0; color: var(--muted); font-size: 15px; max-width: 60ch; }
+.guess-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 4px; }
+.guess-reminder { color: var(--amber-2) !important; font-size: 14px !important; }
+.reveal-guesses { display: grid; gap: 2px; font-size: 15px; margin: 4px 0 8px; }
 .score { font-family: var(--mono); font-size: 22px; color: var(--amber-2); margin: 2px 0 6px; }
 @media (max-width: 560px) {
   h1 { font-size: 26px; }

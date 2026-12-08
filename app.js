@@ -11,12 +11,12 @@
     s3: { num: '03', title: 'O cofre da biblioteca', desc: 'Abre com uma única palavra, escolhida por Otávio.' },
     s4: { num: '04', title: 'A solução', desc: 'Só depois de decidirem quem matou, como e por quê.' },
   };
-  const RANKS = [[115, 'Detetive Lendário'], [95, 'Detetive Mestre'], [75, 'Detetive Experiente'], [-999, 'Caso resolvido, mas com tropeços']];
-  const RULES = 'Vocês podem acusar a partir da Etapa 02. Quanto antes acertarem, mais pontos; cada acusação errada e cada dica custam.\n\n' +
-    'Começam com 100 pontos.\n• Acertar antes de abrir o cofre (Etapa 03): +30\n• Acertar antes de abrir a Etapa 04: +15\n' +
+  const RANKS = [[120, 'Detetive Lendário'], [100, 'Detetive Mestre'], [80, 'Detetive Experiente'], [-999, 'Caso resolvido, mas com tropeços']];
+  const RULES = 'Acusem só quando tiverem decidido juntos quem, como e por quê. Se o suspeito for inocente, a solução explica por quê e o jogo continua.\n\n' +
+    'Começam com 100 pontos.\n• Palpite lacrado certo desde a Etapa 02, sem trocar depois: +30\n• Palpite lacrado certo a partir da Etapa 03: +15\n' +
     '• Cada acusação errada: −20\n• Cada dica aberta: −5  •  Cada resposta aberta: −15\n\n' +
-    '115 ou mais: Detetive Lendário  •  95 a 114: Detetive Mestre  •  75 a 94: Detetive Experiente  •  abaixo: Caso resolvido, mas com tropeços\n\n' +
-    'Um suspeito errado só é explicado por completo depois que a Etapa 04 estiver aberta: a prova que o inocenta pode estar numa etapa que vocês ainda não viram.';
+    '120 ou mais: Detetive Lendário  •  100 a 119: Detetive Mestre  •  80 a 99: Detetive Experiente  •  abaixo: Caso resolvido, mas com tropeços';
+  const GUESS_STAGES = ['s2', 's3'];
   const SUSPECTS = [['marina', 'Marina Ribeiro'], ['rafael', 'Rafael Ribeiro'], ['clara', 'Clara Nogueira'], ['tomas', 'Tomás Almeida'], ['julia', 'Júlia Prado']];
 
   // ---------- storage (best effort)
@@ -27,13 +27,14 @@
   state.accused = state.accused || [];
   if (!state.dicas || typeof state.dicas !== 'object') state.dicas = {};
   state.notes = state.notes || { quadro: {}, text: '' };
+  state.guesses = state.guesses || {};
+  delete state.win;
 
   // ---------- crypto
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
   const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
   const getEnc = async name => { const r = await fetch('data/' + name); if (!r.ok) throw new Error('rede'); return b64(await r.text()); };
   const keys = {}, manifests = {}, urls = {};
-  let accMan = null;
 
   async function deriveKey(pw, salt) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pw)), 'PBKDF2', false, ['deriveKey']);
@@ -63,19 +64,19 @@
   const isOpen = id => { const s = stageById(id); return s.open || !!manifests[s.id]; };
   const manifestOf = id => { const s = stageById(id); return s.open ? s.manifest : manifests[id]; };
 
-  async function loadAcc() {
-    if (accMan || !manifests.s2 || !manifests.s2.accKey) return;
-    const key = await crypto.subtle.importKey('raw', b64(manifests.s2.accKey), 'AES-GCM', false, ['decrypt']);
-    keys.acc = key;
-    accMan = JSON.parse(new TextDecoder().decode(await decrypt(key, await getEnc('acc-manifest.txt'))));
+  function guessBonus(culprit) {
+    const g = state.guesses || {};
+    if (g.s2 && g.s2.who === culprit && g.s3 && g.s3.who === culprit) return 30;
+    if (g.s3 && g.s3.who === culprit) return 15;
+    return 0;
   }
-  function points() {
+  function points(culprit) {
     let p = 100;
-    const wrong = state.accused.filter(k => k !== (accMan && accMan.culprit)).length;
+    const wrong = state.accused.filter(k => k !== culprit).length;
     p -= 20 * wrong;
     for (const n of Object.values(state.dicas)) p -= Math.min(n, 2) * 5 + (n >= 3 ? 15 : 0);
-    if (state.win) p += state.win.bonus;
-    return { p, wrong };
+    const bonus = guessBonus(culprit);
+    return { p: p + bonus, wrong, bonus };
   }
   const rankFor = p => RANKS.find(r => p >= r[0])[1];
 
@@ -84,7 +85,6 @@
       if (s.open || !state.pw[s.id]) continue;
       try { await tryUnlock(s, state.pw[s.id]); } catch (e) { delete state.pw[s.id]; }
     }
-    try { await loadAcc(); } catch (e) {}
     save();
   }
 
@@ -242,7 +242,6 @@
           try {
             await tryUnlock(s, input.value);
             state.pw[s.id] = norm(input.value); save();
-            if (s.id === 's2') { try { await loadAcc(); } catch (e) {} }
             lockSound();
             if (s.id === 's3') await vaultAnimation();
             go(s.id);
@@ -251,8 +250,11 @@
             void err.offsetWidth; err.classList.add('shake'); btn.disabled = false;
           }
         } }, input, btn);
-        card.append(form, err);
         const idx = C.stages.indexOf(s);
+        const prevId = idx > 0 ? C.stages[idx - 1].id : null;
+        if (prevId && GUESS_STAGES.includes(prevId) && isOpen(prevId) && !state.guesses[prevId])
+          card.append(el('p', { class: 'guess-reminder' }, 'Antes de destrancar: lacrem o palpite da Etapa ' + META[prevId].num + ', no fim daquela etapa.'));
+        card.append(form, err);
         if (idx > 0 && isOpen(C.stages[idx - 1].id)) {
           const prev = manifestOf(C.stages[idx - 1].id);
           if (prev && prev.dicasNext) card.append(renderDicas(s.id, prev.dicasNext));
@@ -265,12 +267,7 @@
         el('div', { class: 'kicker' }, 'Confidencial'),
         el('h1', {}, 'Um empresário morto na biblioteca. Cinco suspeitos.'),
         el('p', { class: 'lead' }, 'Joguem em grupo e na ordem. Cada etapa traz novas provas; as senhas são enigmas que se resolvem com elas. Usem o Caderno para anotar o que conseguirem provar.')),
-      el('div', { class: 'stages' }, stages),
-      isOpen('s2') ? el('section', { class: 'stage open accuse-card' },
-        el('div', { class: 'stage-head' }, el('div', {}, el('div', { class: 'stage-num' }, 'A qualquer momento'), el('h3', {}, 'Mesa de acusação')),
-          state.win ? el('span', { class: 'badge ok' }, 'Caso encerrado') : null),
-        el('p', {}, state.win ? 'Vocês já resolveram o caso. Vejam a pontuação e a solução.' : 'Já sabem quem foi? Acusem antes de abrir tudo e ganhem mais pontos. Cada erro custa.'),
-        el('div', {}, el('button', { class: 'btn', type: 'button', onclick: () => go('acusar') }, 'Abrir a mesa de acusação'))) : null);
+      el('div', { class: 'stages' }, stages));
     window.scrollTo(0, 0);
   }
 
@@ -342,7 +339,8 @@
       for (const it of sec.items) grid.append(await itemCard(id, it));
       parts.push(el('section', { class: 'section' }, el('h2', {}, sec.title), sec.note ? el('p', { class: 'section-note' }, sec.note) : null, grid));
     }
-    if (id === 's4') parts.push(...renderAccuse());
+    if (GUESS_STAGES.includes(id)) parts.push(renderGuess(id));
+    if (id === 's4') parts.push(...renderAccuse(man));
     if (man.next) {
       const nextId = C.stages[C.stages.findIndex(s => s.id === id) + 1]?.id;
       parts.push(el('div', { class: 'next' }, el('div', { class: 'kicker' }, 'Próximo passo'), el('pre', {}, man.next),
@@ -352,9 +350,32 @@
     window.scrollTo(0, 0);
   }
 
-  function renderAccuse() {
-    const man = accMan;
-    if (!man) return [el('p', { class: 'loading' }, 'Não consegui abrir a mesa de acusação. Recarreguem a página.')];
+  function renderGuess(sid) {
+    const box = el('section', { class: 'guess' });
+    function draw() {
+      const g = state.guesses[sid];
+      box.replaceChildren(el('div', { class: 'kicker' }, 'Palpite lacrado — Etapa ' + META[sid].num));
+      if (g) {
+        box.append(el('h3', {}, 'Palpite lacrado às ' + g.at + '.'),
+          el('p', {}, 'Ele só será revelado depois da acusação final. Quem acerta desde cedo e não troca de ideia ganha mais pontos.'));
+        return;
+      }
+      box.append(el('h3', {}, 'Depois de ler tudo desta etapa: quem vocês acham que foi?'),
+        el('p', {}, 'Não precisa ter certeza. O site não diz se está certo, e o jogo continua normalmente. Na acusação final, os palpites são revelados e valem pontos.'));
+      const row = el('div', { class: 'guess-grid' });
+      for (const [k, name] of SUSPECTS) row.append(el('button', { class: 'suspect', type: 'button', onclick: async () => {
+        if (!await confirmBox('Lacrar o palpite da Etapa ' + META[sid].num + ' em ' + name + '?\n\nDepois de lacrado, não dá para trocar o palpite desta etapa.', 'Lacrar')) return;
+        const d = new Date();
+        state.guesses[sid] = { who: k, at: String(d.getHours()).padStart(2, '0') + 'h' + String(d.getMinutes()).padStart(2, '0') };
+        save(); draw();
+      } }, el('strong', {}, name)));
+      box.append(row);
+    }
+    draw();
+    return box;
+  }
+
+  function renderAccuse(man) {
     const grid = el('div', { class: 'accuse-grid' });
     const tally = el('p', { class: 'tally' });
     const result = el('div', {});
@@ -371,21 +392,25 @@
     function showResult(key) {
       const s = man.solutions[key];
       const won = key === man.culprit;
-      const full = won || isOpen('s4');
+      const full = true;
       const kids = [el('div', { class: 'kicker' }, won ? 'Caso encerrado' : 'Acusação errada')];
       if (won) {
-        const { p, wrong } = points();
+        const { p, wrong, bonus } = points(man.culprit);
+        const nameOf = k => (SUSPECTS.find(x => x[0] === k) || [k, '—'])[1];
+        const g = state.guesses;
         kids.push(el('h3', {}, rankFor(p)), el('p', { class: 'score' }, p + ' pontos'),
+          el('div', { class: 'reveal-guesses' },
+            el('div', {}, 'Palpite lacrado da Etapa 02: ', el('strong', {}, g.s2 ? nameOf(g.s2.who) : 'não lacrado')),
+            el('div', {}, 'Palpite lacrado da Etapa 03: ', el('strong', {}, g.s3 ? nameOf(g.s3.who) : 'não lacrado'))),
           el('p', { class: 'caption' }, [
-            'Acertaram ' + (state.win.bonus === 30 ? 'antes de abrir o cofre (+30)' : state.win.bonus === 15 ? 'antes de abrir a Etapa 04 (+15)' : 'com todas as provas na mão'),
-            wrong ? ', com ' + wrong + ' acusação' + (wrong > 1 ? 'ões' : '') + ' errada' + (wrong > 1 ? 's' : '') + ' (−' + 20 * wrong + ')' : ', sem nenhum erro',
+            bonus === 30 ? 'Vocês desconfiaram da pessoa certa desde a Etapa 02 e não trocaram (+30)' : bonus === 15 ? 'Vocês chegaram à pessoa certa na Etapa 03 (+15)' : 'Os palpites não acertaram antes do final',
+            wrong ? '; ' + wrong + ' acusação' + (wrong > 1 ? 'ões' : '') + ' errada' + (wrong > 1 ? 's' : '') + ' (−' + 20 * wrong + ')' : '; nenhuma acusação errada',
             '. Dicas e respostas abertas já estão descontadas.'].join('')));
       } else {
         kids.push(el('h3', {}, s.name + ' é inocente.'),
-          el('p', { class: 'caption' }, full ? 'O jogo continua. Leiam por que, voltem às provas e acusem de novo.'
-            : 'A prova que inocenta ' + s.name.split(' ')[0] + ' está numa etapa que vocês ainda não abriram. Continuem investigando: a explicação completa aparece quando a Etapa 04 estiver aberta.'));
+          el('p', { class: 'caption' }, 'O jogo continua. Leiam por que, voltem às provas e acusem de novo.'));
       }
-      if (full) kids.push(el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', type: 'button', onclick: () => openPage('acc', s.page) },
+      if (full) kids.push(el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', type: 'button', onclick: () => openPage('s4', s.page) },
         won ? 'Ler a solução e a confissão' : 'Ler por que ' + s.name.split(' ')[0] + ' é inocente')));
       result.replaceChildren(el('div', { class: 'verdict ' + (won ? 'win' : 'lose') }, ...kids));
     }
@@ -396,7 +421,6 @@
         const ok = await confirmBox('Acusar ' + s.name + '?\n\nIsso conta como uma acusação. Decidam juntos quem, como e por quê antes de confirmar.', 'Acusar');
         if (!ok) return;
         state.accused.push(key);
-        if (key === man.culprit) state.win = { bonus: !isOpen('s3') ? 30 : !isOpen('s4') ? 15 : 0 };
         save();
       }
       draw(); showResult(key);
@@ -409,21 +433,10 @@
         el('p', { class: 'section-note' }, 'Toquem no suspeito que vocês acusam.'), grid, tally, result)];
   }
 
-  async function renderAccusationPage() {
-    const parts = [el('button', { class: 'btn ghost back', type: 'button', onclick: () => renderHome() }, '← Todas as etapas'),
-      el('div', { class: 'kicker' }, 'A qualquer momento'), el('h1', {}, 'Mesa de acusação')];
-    if (accMan && accMan.folha) {
-      const grid = el('div', { class: 'grid' }); grid.append(await itemCard('acc', accMan.folha));
-      parts.push(el('section', { class: 'section' }, el('h2', {}, 'Folha de acusação'), el('p', { class: 'section-note' }, 'Preencham antes de acusar.'), grid));
-    }
-    parts.push(...renderAccuse());
-    app.replaceChildren(...parts); window.scrollTo(0, 0);
-  }
-
   // ---------- reset
   document.getElementById('resetBtn').onclick = async () => {
     if (await confirmBox('Recomeçar o caso neste aparelho? As etapas voltam a ficar trancadas e as acusações, as dicas e o caderno são apagados.', 'Recomeçar')) {
-      state = { pw: {}, accused: [], dicas: {}, notes: { quadro: {}, text: '' } }; save(); accMan = null;
+      state = { pw: {}, accused: [], dicas: {}, notes: { quadro: {}, text: '' }, guesses: {} }; save();
       for (const k of Object.keys(keys)) delete keys[k];
       for (const k of Object.keys(manifests)) delete manifests[k];
       renderHome();
@@ -433,8 +446,7 @@
 
   function route() {
     const id = location.hash.slice(1);
-    if (id === 'acusar' && accMan) renderAccusationPage();
-    else if (id && META[id] && isOpen(id)) renderStage(id); else renderHome();
+    if (id && META[id] && isOpen(id)) renderStage(id); else renderHome();
   }
 
   if (!window.crypto || !crypto.subtle) {
