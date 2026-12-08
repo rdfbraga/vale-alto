@@ -263,7 +263,7 @@
       return card;
     });
     app.replaceChildren(
-      el('div', { class: 'hero' },
+      el('div', { class: 'hero cover' },
         el('div', { class: 'kicker' }, 'Confidencial'),
         el('h1', {}, 'Um empresário morto na biblioteca. Cinco suspeitos.'),
         el('p', { class: 'lead' }, 'Joguem em grupo e na ordem. Cada etapa traz novas provas; as senhas são enigmas que se resolvem com elas. Usem o Caderno para anotar o que conseguirem provar.')),
