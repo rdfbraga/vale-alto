@@ -11,7 +11,12 @@
     s3: { num: '03', title: 'O cofre da biblioteca', desc: 'Abre com uma única palavra, escolhida por Otávio.' },
     s4: { num: '04', title: 'A solução', desc: 'Só depois de decidirem quem matou, como e por quê.' },
   };
-  const RANKS = ['Detetive Mestre', 'Detetive Experiente', 'Caso resolvido, mas com tropeços'];
+  const RANKS = [[115, 'Detetive Lendário'], [95, 'Detetive Mestre'], [75, 'Detetive Experiente'], [-999, 'Caso resolvido, mas com tropeços']];
+  const RULES = 'Vocês podem acusar a partir da Etapa 02. Quanto antes acertarem, mais pontos; cada acusação errada e cada dica custam.\n\n' +
+    'Começam com 100 pontos.\n• Acertar antes de abrir o cofre (Etapa 03): +30\n• Acertar antes de abrir a Etapa 04: +15\n' +
+    '• Cada acusação errada: −20\n• Cada dica aberta: −5  •  Cada resposta aberta: −15\n\n' +
+    '115 ou mais: Detetive Lendário  •  95 a 114: Detetive Mestre  •  75 a 94: Detetive Experiente  •  abaixo: Caso resolvido, mas com tropeços\n\n' +
+    'Um suspeito errado só é explicado por completo depois que a Etapa 04 estiver aberta: a prova que o inocenta pode estar numa etapa que vocês ainda não viram.';
   const SUSPECTS = [['marina', 'Marina Ribeiro'], ['rafael', 'Rafael Ribeiro'], ['clara', 'Clara Nogueira'], ['tomas', 'Tomás Almeida'], ['julia', 'Júlia Prado']];
 
   // ---------- storage (best effort)
@@ -28,6 +33,7 @@
   const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
   const getEnc = async name => { const r = await fetch('data/' + name); if (!r.ok) throw new Error('rede'); return b64(await r.text()); };
   const keys = {}, manifests = {}, urls = {};
+  let accMan = null;
 
   async function deriveKey(pw, salt) {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pw)), 'PBKDF2', false, ['deriveKey']);
@@ -57,11 +63,28 @@
   const isOpen = id => { const s = stageById(id); return s.open || !!manifests[s.id]; };
   const manifestOf = id => { const s = stageById(id); return s.open ? s.manifest : manifests[id]; };
 
+  async function loadAcc() {
+    if (accMan || !manifests.s2 || !manifests.s2.accKey) return;
+    const key = await crypto.subtle.importKey('raw', b64(manifests.s2.accKey), 'AES-GCM', false, ['decrypt']);
+    keys.acc = key;
+    accMan = JSON.parse(new TextDecoder().decode(await decrypt(key, await getEnc('acc-manifest.txt'))));
+  }
+  function points() {
+    let p = 100;
+    const wrong = state.accused.filter(k => k !== (accMan && accMan.culprit)).length;
+    p -= 20 * wrong;
+    for (const n of Object.values(state.dicas)) p -= Math.min(n, 2) * 5 + (n >= 3 ? 15 : 0);
+    if (state.win) p += state.win.bonus;
+    return { p, wrong };
+  }
+  const rankFor = p => RANKS.find(r => p >= r[0])[1];
+
   async function restore() {
     for (const s of C.stages) {
       if (s.open || !state.pw[s.id]) continue;
       try { await tryUnlock(s, state.pw[s.id]); } catch (e) { delete state.pw[s.id]; }
     }
+    try { await loadAcc(); } catch (e) {}
     save();
   }
 
@@ -96,8 +119,12 @@
     viewer.hidden = false; document.body.style.overflow = ''; document.documentElement.style.overflow = 'hidden';
     viewerBody.scrollTop = 0;
   }
-  function closeViewer() { viewer.hidden = true; document.documentElement.style.overflow = ''; }
+  function closeViewer() { viewer.hidden = true; document.documentElement.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
   document.getElementById('viewerClose').onclick = closeViewer;
+  document.getElementById('viewerBig').onclick = e => { const on = viewerBody.classList.toggle('big'); e.currentTarget.setAttribute('aria-pressed', String(on)); };
+  document.getElementById('viewerFull').onclick = async () => {
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await viewer.requestFullscreen(); } catch (e) { /* not available */ }
+  };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeViewer(); closeNotes(); } });
 
   async function openImage(title, stageId, src) {
@@ -215,6 +242,7 @@
           try {
             await tryUnlock(s, input.value);
             state.pw[s.id] = norm(input.value); save();
+            if (s.id === 's2') { try { await loadAcc(); } catch (e) {} }
             lockSound();
             if (s.id === 's3') await vaultAnimation();
             go(s.id);
@@ -237,7 +265,12 @@
         el('div', { class: 'kicker' }, 'Confidencial'),
         el('h1', {}, 'Um empresário morto na biblioteca. Cinco suspeitos.'),
         el('p', { class: 'lead' }, 'Joguem em grupo e na ordem. Cada etapa traz novas provas; as senhas são enigmas que se resolvem com elas. Usem o Caderno para anotar o que conseguirem provar.')),
-      el('div', { class: 'stages' }, stages));
+      el('div', { class: 'stages' }, stages),
+      isOpen('s2') ? el('section', { class: 'stage open accuse-card' },
+        el('div', { class: 'stage-head' }, el('div', {}, el('div', { class: 'stage-num' }, 'A qualquer momento'), el('h3', {}, 'Mesa de acusação')),
+          state.win ? el('span', { class: 'badge ok' }, 'Caso encerrado') : null),
+        el('p', {}, state.win ? 'Vocês já resolveram o caso. Vejam a pontuação e a solução.' : 'Já sabem quem foi? Acusem antes de abrir tudo e ganhem mais pontos. Cada erro custa.'),
+        el('div', {}, el('button', { class: 'btn', type: 'button', onclick: () => go('acusar') }, 'Abrir a mesa de acusação'))) : null);
     window.scrollTo(0, 0);
   }
 
@@ -309,7 +342,7 @@
       for (const it of sec.items) grid.append(await itemCard(id, it));
       parts.push(el('section', { class: 'section' }, el('h2', {}, sec.title), sec.note ? el('p', { class: 'section-note' }, sec.note) : null, grid));
     }
-    if (id === 's4') parts.push(...renderAccuse(man));
+    if (id === 's4') parts.push(...renderAccuse());
     if (man.next) {
       const nextId = C.stages[C.stages.findIndex(s => s.id === id) + 1]?.id;
       parts.push(el('div', { class: 'next' }, el('div', { class: 'kicker' }, 'Próximo passo'), el('pre', {}, man.next),
@@ -319,10 +352,13 @@
     window.scrollTo(0, 0);
   }
 
-  function renderAccuse(man) {
+  function renderAccuse() {
+    const man = accMan;
+    if (!man) return [el('p', { class: 'loading' }, 'Não consegui abrir a mesa de acusação. Recarreguem a página.')];
     const grid = el('div', { class: 'accuse-grid' });
     const tally = el('p', { class: 'tally' });
     const result = el('div', {});
+    const solved = () => state.accused.includes(man.culprit);
     function draw() {
       grid.replaceChildren();
       for (const [key, s] of Object.entries(man.solutions)) {
@@ -332,34 +368,62 @@
       const n = state.accused.length;
       tally.textContent = n ? 'Acusações feitas: ' + n + ' (' + state.accused.map(k => man.solutions[k].name.split(' ')[0]).join(', ') + ')' : 'Nenhuma acusação ainda.';
     }
+    function showResult(key) {
+      const s = man.solutions[key];
+      const won = key === man.culprit;
+      const full = won || isOpen('s4');
+      const kids = [el('div', { class: 'kicker' }, won ? 'Caso encerrado' : 'Acusação errada')];
+      if (won) {
+        const { p, wrong } = points();
+        kids.push(el('h3', {}, rankFor(p)), el('p', { class: 'score' }, p + ' pontos'),
+          el('p', { class: 'caption' }, [
+            'Acertaram ' + (state.win.bonus === 30 ? 'antes de abrir o cofre (+30)' : state.win.bonus === 15 ? 'antes de abrir a Etapa 04 (+15)' : 'com todas as provas na mão'),
+            wrong ? ', com ' + wrong + ' acusação' + (wrong > 1 ? 'ões' : '') + ' errada' + (wrong > 1 ? 's' : '') + ' (−' + 20 * wrong + ')' : ', sem nenhum erro',
+            '. Dicas e respostas abertas já estão descontadas.'].join('')));
+      } else {
+        kids.push(el('h3', {}, s.name + ' é inocente.'),
+          el('p', { class: 'caption' }, full ? 'O jogo continua. Leiam por que, voltem às provas e acusem de novo.'
+            : 'A prova que inocenta ' + s.name.split(' ')[0] + ' está numa etapa que vocês ainda não abriram. Continuem investigando: a explicação completa aparece quando a Etapa 04 estiver aberta.'));
+      }
+      if (full) kids.push(el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', type: 'button', onclick: () => openPage('acc', s.page) },
+        won ? 'Ler a solução e a confissão' : 'Ler por que ' + s.name.split(' ')[0] + ' é inocente')));
+      result.replaceChildren(el('div', { class: 'verdict ' + (won ? 'win' : 'lose') }, ...kids));
+    }
     async function accuse(key) {
       const s = man.solutions[key];
+      if (solved()) { showResult(key === man.culprit ? key : man.culprit); return; }
       if (!state.accused.includes(key)) {
-        const ok = await confirmBox('Acusar ' + s.name + '?\n\nIsso conta como uma acusação. Preencham a folha de acusação antes.', 'Acusar');
+        const ok = await confirmBox('Acusar ' + s.name + '?\n\nIsso conta como uma acusação. Decidam juntos quem, como e por quê antes de confirmar.', 'Acusar');
         if (!ok) return;
-        if (!state.accused.includes(man.culprit)) state.accused.push(key);
+        state.accused.push(key);
+        if (key === man.culprit) state.win = { bonus: !isOpen('s3') ? 30 : !isOpen('s4') ? 15 : 0 };
         save();
       }
-      draw();
-      const won = key === man.culprit;
-      const pos = state.accused.indexOf(man.culprit);
-      result.replaceChildren(el('div', { class: 'verdict ' + (won ? 'win' : 'lose') },
-        el('div', { class: 'kicker' }, won ? 'Caso encerrado' : 'Acusação errada'),
-        el('h3', {}, won ? RANKS[Math.min(pos, 2)] : s.name + ' é inocente.'),
-        el('p', { class: 'caption' }, won ? 'Vocês acertaram na ' + (pos + 1) + 'ª acusação.' : 'O jogo continua. Voltem às provas, discutam e acusem de novo.'),
-        el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn', type: 'button', onclick: () => openPage('s4', s.page) }, won ? 'Ler a solução completa' : 'Ler por que ' + s.name.split(' ')[0] + ' é inocente'))));
+      draw(); showResult(key);
       result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     draw();
-    return [el('section', { class: 'section' }, el('h2', {}, 'Como funciona'), el('div', { class: 'rules' }, man.rules)),
+    if (solved()) showResult(man.culprit);
+    return [el('section', { class: 'section' }, el('h2', {}, 'Como funciona'), el('div', { class: 'rules' }, RULES)),
       el('section', { class: 'section' }, el('h2', {}, 'Quem matou Otávio Ribeiro?'),
         el('p', { class: 'section-note' }, 'Toquem no suspeito que vocês acusam.'), grid, tally, result)];
+  }
+
+  async function renderAccusationPage() {
+    const parts = [el('button', { class: 'btn ghost back', type: 'button', onclick: () => renderHome() }, '← Todas as etapas'),
+      el('div', { class: 'kicker' }, 'A qualquer momento'), el('h1', {}, 'Mesa de acusação')];
+    if (accMan && accMan.folha) {
+      const grid = el('div', { class: 'grid' }); grid.append(await itemCard('acc', accMan.folha));
+      parts.push(el('section', { class: 'section' }, el('h2', {}, 'Folha de acusação'), el('p', { class: 'section-note' }, 'Preencham antes de acusar.'), grid));
+    }
+    parts.push(...renderAccuse());
+    app.replaceChildren(...parts); window.scrollTo(0, 0);
   }
 
   // ---------- reset
   document.getElementById('resetBtn').onclick = async () => {
     if (await confirmBox('Recomeçar o caso neste aparelho? As etapas voltam a ficar trancadas e as acusações, as dicas e o caderno são apagados.', 'Recomeçar')) {
-      state = { pw: {}, accused: [], dicas: {}, notes: { quadro: {}, text: '' } }; save();
+      state = { pw: {}, accused: [], dicas: {}, notes: { quadro: {}, text: '' } }; save(); accMan = null;
       for (const k of Object.keys(keys)) delete keys[k];
       for (const k of Object.keys(manifests)) delete manifests[k];
       renderHome();
@@ -369,7 +433,8 @@
 
   function route() {
     const id = location.hash.slice(1);
-    if (id && META[id] && isOpen(id)) renderStage(id); else renderHome();
+    if (id === 'acusar' && accMan) renderAccusationPage();
+    else if (id && META[id] && isOpen(id)) renderStage(id); else renderHome();
   }
 
   if (!window.crypto || !crypto.subtle) {
