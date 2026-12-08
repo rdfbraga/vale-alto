@@ -4,17 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caso 001 — A Última Taça de Vale Alto</title>
-<meta name="claude:search" content="Portal de um jogo de investigação para jogar em grupo em casa. Os jogadores destrancam cinco etapas com senhas, leem fichas e evidências, ouvem depoimentos e acusam um suspeito. Visual escuro de dossiê policial, com cartões de documentos e áudios.">
+<meta name="claude:search" content="Portal de um jogo de investigação para jogar em grupo em casa. Os jogadores destrancam cinco etapas com enigmas, leem fichas e evidências, ouvem depoimentos, anotam no caderno do detetive e acusam um suspeito. Visual escuro de dossiê policial, com documentos em papel e planta da casa.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23121315%22/%3E%3Cpath d=%22M10 7h12l-2 9a4 4 0 0 1-8 0z%22 fill=%22%23e0a43a%22/%3E%3Cpath d=%22M16 20v5M11 26h10%22 stroke=%22%23e0a43a%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="rain" aria-hidden="true"></div>
 <header class="top">
-  <button class="brand" id="homeBtn" type="button">
-    <span class="stamp">Caso 001</span>
-    <span class="brand-title">A Última Taça de Vale Alto</span>
-  </button>
+  <div class="top-in">
+    <button class="brand" id="homeBtn" type="button">
+      <span class="stamp">Caso 001</span>
+      <span class="brand-title">A Última Taça de Vale Alto</span>
+    </button>
+    <div class="top-actions">
+      <button type="button" id="rainBtn" class="chip" aria-pressed="false">Chuva</button>
+      <button type="button" id="notesBtn" class="chip">Caderno</button>
+    </div>
+  </div>
 </header>
 
 <main id="app" aria-live="polite"></main>
@@ -32,6 +39,19 @@
   <div id="viewerBody" class="viewer-body"></div>
 </div>
 
+<aside id="notes" class="notes" hidden aria-label="Caderno do detetive">
+  <div class="notes-bar">
+    <strong>Caderno do detetive</strong>
+    <button type="button" id="notesClose" class="btn ghost">Fechar</button>
+  </div>
+  <div class="notes-body">
+    <p class="notes-help">Fica salvo só neste aparelho. Um suspeito só está eliminado quando uma prova mostra onde ele estava entre 21h05 e 21h25.</p>
+    <div id="quadro" class="quadro"></div>
+    <label class="notes-label" for="notesText">Anotações livres</label>
+    <textarea id="notesText" rows="8" placeholder="Horários, contradições, perguntas…"></textarea>
+  </div>
+</aside>
+
 <div id="modal" class="modal" hidden>
   <div class="modal-card" role="dialog" aria-modal="true">
     <p id="modalText"></p>
@@ -42,6 +62,13 @@
   </div>
 </div>
 
+<div id="vault" class="vault" hidden aria-hidden="true">
+  <div class="dial"><div class="dial-mark"></div></div>
+  <div class="vault-text">COFRE ABERTO</div>
+</div>
+
+<audio id="rainAudio" src="media/chuva.mp3" loop preload="none"></audio>
+<audio id="lockAudio" src="media/trava.mp3" preload="auto"></audio>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
