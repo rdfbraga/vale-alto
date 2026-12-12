@@ -13,10 +13,10 @@
   };
   const RANKS = [[120, 'Detetive Lendário'], [100, 'Detetive Mestre'], [80, 'Detetive Experiente'], [-999, 'Caso resolvido, mas com tropeços']];
   const RULES = 'Acusem só quando tiverem decidido juntos quem, como e por quê. Se o suspeito for inocente, a solução explica por quê e o jogo continua.\n\n' +
-    'Começam com 100 pontos.\n• Palpite lacrado certo desde a Etapa 02, sem trocar depois: +30\n• Palpite lacrado certo a partir da Etapa 03: +15\n' +
+    'Começam com 100 pontos.\n• Palpite lacrado no fim da Etapa 02 certo: +30\n' +
     '• Cada acusação errada: −20\n• Cada dica aberta: −5  •  Cada resposta aberta: −15\n\n' +
     '120 ou mais: Detetive Lendário  •  100 a 119: Detetive Mestre  •  80 a 99: Detetive Experiente  •  abaixo: Caso resolvido, mas com tropeços';
-  const GUESS_STAGES = ['s2', 's3'];
+  const GUESS_STAGES = ['s2'];
   const SUSPECTS = [['marina', 'Marina Ribeiro'], ['rafael', 'Rafael Ribeiro'], ['clara', 'Clara Nogueira'], ['tomas', 'Tomás Almeida'], ['julia', 'Júlia Prado']];
 
   // ---------- storage (best effort)
@@ -66,9 +66,7 @@
 
   function guessBonus(culprit) {
     const g = state.guesses || {};
-    if (g.s2 && g.s2.who === culprit && g.s3 && g.s3.who === culprit) return 30;
-    if (g.s3 && g.s3.who === culprit) return 15;
-    return 0;
+    return g.s2 && g.s2.who === culprit ? 30 : 0;
   }
   function points(culprit) {
     let p = 100;
@@ -357,11 +355,11 @@
       box.replaceChildren(el('div', { class: 'kicker' }, 'Palpite lacrado — Etapa ' + META[sid].num));
       if (g) {
         box.append(el('h3', {}, 'Palpite lacrado às ' + g.at + '.'),
-          el('p', {}, 'Ele só será revelado depois da acusação final. Quem acerta desde cedo e não troca de ideia ganha mais pontos.'));
+          el('p', {}, 'Ele só será revelado depois da acusação final. Se estiver certo, vale +30 pontos.'));
         return;
       }
       box.append(el('h3', {}, 'Depois de ler tudo desta etapa: quem vocês acham que foi?'),
-        el('p', {}, 'Não precisa ter certeza. O site não diz se está certo, e o jogo continua normalmente. Na acusação final, os palpites são revelados e valem pontos.'));
+        el('p', {}, 'Não precisa ter certeza. O site não diz se está certo, e o jogo continua normalmente. Na acusação final, o palpite é revelado e, se estiver certo, vale +30 pontos.'));
       const row = el('div', { class: 'guess-grid' });
       for (const [k, name] of SUSPECTS) row.append(el('button', { class: 'suspect', type: 'button', onclick: async () => {
         if (!await confirmBox('Lacrar o palpite da Etapa ' + META[sid].num + ' em ' + name + '?\n\nDepois de lacrado, não dá para trocar o palpite desta etapa.', 'Lacrar')) return;
@@ -400,10 +398,9 @@
         const g = state.guesses;
         kids.push(el('h3', {}, rankFor(p)), el('p', { class: 'score' }, p + ' pontos'),
           el('div', { class: 'reveal-guesses' },
-            el('div', {}, 'Palpite lacrado da Etapa 02: ', el('strong', {}, g.s2 ? nameOf(g.s2.who) : 'não lacrado')),
-            el('div', {}, 'Palpite lacrado da Etapa 03: ', el('strong', {}, g.s3 ? nameOf(g.s3.who) : 'não lacrado'))),
+            el('div', {}, 'Palpite lacrado na Etapa 02: ', el('strong', {}, g.s2 ? nameOf(g.s2.who) : 'não lacrado'))),
           el('p', { class: 'caption' }, [
-            bonus === 30 ? 'Vocês desconfiaram da pessoa certa desde a Etapa 02 e não trocaram (+30)' : bonus === 15 ? 'Vocês chegaram à pessoa certa na Etapa 03 (+15)' : 'Os palpites não acertaram antes do final',
+            bonus === 30 ? 'Vocês desconfiaram da pessoa certa já na Etapa 02 (+30)' : 'O palpite da Etapa 02 não acertou',
             wrong ? '; ' + wrong + ' acusação' + (wrong > 1 ? 'ões' : '') + ' errada' + (wrong > 1 ? 's' : '') + ' (−' + 20 * wrong + ')' : '; nenhuma acusação errada',
             '. Dicas e respostas abertas já estão descontadas.'].join('')));
       } else {
