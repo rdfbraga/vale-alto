@@ -151,7 +151,9 @@
         const long = b[2].some(r => String(r[0]).length > 14);
         inner.append(el('div', { class: 'ptable' + (long ? ' wrapfirst' : '') }, t));
       } else if (k === 'img') {
-        inner.append(el('figure', {}, el('img', { src: await blobFor(stageId, b[1], 'image/jpeg'), alt: b[2] || '' }), b[2] ? el('figcaption', {}, b[2]) : null));
+        const im = el('img', { src: await blobFor(stageId, b[1], 'image/jpeg'), alt: b[2] || '' });
+        im.addEventListener('load', () => { if (im.naturalWidth > 1.2 * im.naturalHeight) im.classList.add('wide'); });
+        inner.append(el('figure', {}, im, b[2] ? el('figcaption', {}, b[2]) : null));
       } else if (k === 'map') inner.append(renderMap(b[1], b[2]));
     }
     return el('article', { class: 'paper' }, el('div', { class: 'paper-band' }, el('span', {}, 'CASO 001 — VALE ALTO'), el('span', {}, 'CONFIDENCIAL')), inner);

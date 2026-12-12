@@ -125,6 +125,7 @@ video { background: #000; max-height: 60vh; }
 .paper-in hr { border: 0; border-top: 2px solid #c89b3c; margin: 6px 0 16px; }
 .paper-in figure { margin: 0 0 14px; }
 .paper-in figure img { max-width: min(320px, 100%); display: block; border-radius: 2px; }
+.paper-in figure img.wide { max-width: 100%; }
 .paper-in figcaption { font-size: 13px; color: #7a7f8a; margin-top: 4px; }
 .ptable { overflow-x: auto; margin: 0 0 14px; }
 .ptable table { border-collapse: collapse; width: 100%; font-size: 15px; }
