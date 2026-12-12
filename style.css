@@ -36,6 +36,9 @@ body.raining .rain { opacity: 1; }
 
 main { position: relative; z-index: 1; flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 22px 18px 40px; }
 .foot { position: relative; z-index: 1; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 14px 18px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 920px; width: 100%; margin: 0 auto; }
+.foot { align-items: center; }
+.resetbtn { color: var(--amber-2); border-color: var(--amber); font-size: 14px; white-space: nowrap; }
+.resetbtn:hover { background: rgba(255,255,255,.05); }
 .linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; font-size: 13px; }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: normal; margin: 0; }
