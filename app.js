@@ -5,7 +5,7 @@
   const STORE = 'caso001-v1';
 
   const META = {
-    s0: { num: '00', title: 'Início', desc: 'Vídeo, podcast, o relatório inicial e a planta da casa. Comecem por aqui, todos juntos.' },
+    s0: { num: '00', title: 'Início', desc: 'Vídeo de abertura, o relatório inicial e a planta da casa. Comecem por aqui, todos juntos.' },
     s1: { num: '01', title: 'Os suspeitos', desc: 'Fichas, histórias e os depoimentos em áudio dos cinco suspeitos.' },
     s2: { num: '02', title: 'As evidências', desc: 'Câmeras, registros, laudos, documentos e o diário de Otávio.' },
     s3: { num: '03', title: 'O cofre da biblioteca', desc: 'Abre com uma única palavra, escolhida por Otávio.' },
@@ -53,7 +53,7 @@
     manifests[stage.id] = JSON.parse(new TextDecoder().decode(plain));
   }
   async function blobFor(stageId, name, mime) {
-    if (!keys[stageId]) return name.includes('/') ? name : 'data/' + name;
+    if (!keys[stageId]) return (name.includes('/') ? name : 'data/' + name) + '?v=' + (C.build || '');
     if (urls[name]) return urls[name];
     const plain = await decrypt(keys[stageId], await getEnc(name));
     urls[name] = URL.createObjectURL(new Blob([plain], { type: mime }));
@@ -324,7 +324,7 @@
       return el('div', { class: 'card' + (it.caption ? ' wide' : '') }, thumb, body);
     }
     if (it.t === 'audio' || it.t === 'video') {
-      const media = el(it.t, { controls: '', preload: 'none', playsinline: '' });
+      const media = el(it.t, { controls: '', preload: 'none', playsinline: '', ...(it.poster ? { poster: it.poster + '?v=' + (C.build || '') } : {}) });
       const body = el('div', { class: 'card-body' }, el('div', { class: 'card-title' }, it.title), media,
         it.caption ? el('div', { class: 'caption' }, it.caption) : null,
         it.transcript ? el('details', { class: 'transcript' }, el('summary', {}, 'Ler a transcrição'), el('div', {}, it.transcript)) : null);
