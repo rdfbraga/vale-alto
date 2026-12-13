@@ -73,7 +73,18 @@
 
 <audio id="rainAudio" src="media/chuva.mp3" loop preload="none"></audio>
 <audio id="lockAudio" src="media/trava.mp3" preload="auto"></audio>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script>
+/* Sempre carrega a versão mais nova: config.js nunca vem do cache, e o resto usa o número da versão dele. */
+(function () {
+  var t = Date.now(), s = document.createElement('script');
+  s.src = 'config.js?t=' + t;
+  s.onload = function () {
+    var v = (window.CASO && window.CASO.build) || t;
+    var css = document.querySelector('link[rel=stylesheet]'); if (css) css.href = 'style.css?v=' + v;
+    var a = document.createElement('script'); a.src = 'app.js?v=' + v; document.body.appendChild(a);
+  };
+  document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>

@@ -33,7 +33,7 @@
   // ---------- crypto
   const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
   const b64 = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
-  const getEnc = async name => { const r = await fetch('data/' + name); if (!r.ok) throw new Error('rede'); return b64(await r.text()); };
+  const getEnc = async name => { const r = await fetch('data/' + name + '?v=' + (window.CASO.build || '')); if (!r.ok) throw new Error('rede'); return b64(await r.text()); };
   const keys = {}, manifests = {}, urls = {};
 
   async function deriveKey(pw, salt) {
