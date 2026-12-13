@@ -219,6 +219,18 @@
     });
   }
 
+  function stageAnimation(id) {
+    return new Promise(res => {
+      const v = document.getElementById('fx-' + id);
+      if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches) return res();
+      const a = document.getElementById('fxAudio-' + id), at = { s1: 330, s2: 300, s4: 420 }[id];
+      v.hidden = false;
+      setTimeout(() => { try { a.currentTime = 0; a.volume = 0.85; const p = a.play(); if (p) p.catch(() => {}); } catch (e) {} }, at);
+      setTimeout(() => { v.classList.add('out'); }, 1450);
+      setTimeout(() => { v.hidden = true; v.classList.remove('out'); res(); }, 1700);
+    });
+  }
+
   // ---------- home
   function renderHome(justOpened) {
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
@@ -242,8 +254,7 @@
           try {
             await tryUnlock(s, input.value);
             state.pw[s.id] = norm(input.value); save();
-            lockSound();
-            if (s.id === 's3') await vaultAnimation();
+            if (s.id === 's3') { lockSound(); await vaultAnimation(); } else await stageAnimation(s.id);
             go(s.id);
           } catch (x) {
             err.textContent = (x.message === 'rede' || x.name === 'TypeError') ? 'Não consegui carregar a etapa. Confiram a internet.' : 'Senha errada.';
