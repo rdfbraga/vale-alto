@@ -1,110 +1,77 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Caso 001 — A Última Taça de Vale Alto</title>
-<meta name="claude:search" content="Portal de um jogo de investigação para jogar em grupo em casa. Os jogadores destrancam cinco etapas com enigmas, leem fichas e evidências, ouvem depoimentos, anotam no caderno do detetive e acusam um suspeito. Visual escuro de dossiê policial, com documentos em papel e planta da casa.">
+<title>Arquivo de Casos</title>
 <meta name="robots" content="noindex">
+<meta name="claude:search" content="Página inicial de uma série de jogos de investigação para jogar em grupo em casa. Lista os casos disponíveis, com capa, dificuldade e tempo estimado, e mostra o progresso de cada um neste aparelho.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23121315%22/%3E%3Cpath d=%22M10 7h12l-2 9a4 4 0 0 1-8 0z%22 fill=%22%23e0a43a%22/%3E%3Cpath d=%22M16 20v5M11 26h10%22 stroke=%22%23e0a43a%22 stroke-width=%222%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<style>
+/* VOICE: the archive room of a detective agency; IDEA: case folders on a shelf; COLOUR/TYPE: same charcoal, amber and Georgia as the cases */
+:root { --bg:#121315; --panel:#1b1d21; --line:#34383f; --ink:#ece7dc; --muted:#a39d90; --amber:#e0a43a; --amber-2:#f3c56b; --green:#6fae7a;
+  --serif:Georgia,"Times New Roman",serif; --mono:"Courier New",Courier,monospace; --sans:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); line-height:1.5; min-height:100vh; display:flex; flex-direction:column; }
+header { max-width:980px; width:100%; margin:0 auto; padding:48px 20px 8px; }
+.stamp { display:inline-block; font-family:var(--mono); letter-spacing:.2em; color:var(--amber); border:1.5px solid var(--amber); padding:2px 10px; transform:rotate(-2deg); font-size:13px; }
+h1 { font-family:var(--serif); font-weight:normal; font-size:clamp(32px,6vw,48px); margin:14px 0 6px; }
+header p { color:var(--muted); margin:0; max-width:60ch; }
+main { max-width:980px; width:100%; margin:0 auto; padding:24px 20px 48px; display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:20px; flex:1; align-content:start; }
+.case { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; color:inherit; text-decoration:none; transition:border-color .2s, transform .2s; }
+a.case:hover { border-color:var(--amber); transform:translateY(-2px); }
+.cover { aspect-ratio:16/9; background:#0b0c0e center/cover no-repeat; position:relative; }
+.cover .num { position:absolute; left:12px; top:12px; font-family:var(--mono); font-size:12px; letter-spacing:.2em; background:rgba(0,0,0,.65); color:var(--amber-2); padding:3px 8px; border-radius:4px; }
+.soon .cover { background:radial-gradient(circle at 30% 30%,#2b3340,#0b0c0e 75%); display:grid; place-items:center; }
+.soon .cover::after { content:"EM PRODUÇÃO"; font-family:var(--mono); letter-spacing:.3em; color:var(--muted); border:1.5px dashed var(--line); padding:6px 14px; transform:rotate(-4deg); }
+.body { padding:16px 18px 18px; display:flex; flex-direction:column; gap:8px; flex:1; }
+h2 { font-family:var(--serif); font-weight:normal; font-size:22px; margin:0; line-height:1.25; }
+.meta { font-size:13px; color:var(--muted); }
+.desc { font-size:15px; margin:0; }
+.foot { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:8px; }
+.status { font-size:13px; font-family:var(--mono); color:var(--muted); }
+.status.on { color:var(--amber-2); } .status.done { color:var(--green); }
+.btn { background:var(--amber); color:#121315; border-radius:999px; padding:8px 18px; font-weight:600; font-size:15px; white-space:nowrap; }
+.soon .btn { background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:normal; }
+footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; border-top:1px solid var(--line); }
+</style>
 </head>
 <body>
-<div class="rain" aria-hidden="true"></div>
-<header class="top">
-  <div class="top-in">
-    <button class="brand" id="homeBtn" type="button">
-      <span class="stamp">Caso 001</span>
-      <span class="brand-title">A Última Taça de Vale Alto</span>
-    </button>
-    <div class="top-actions">
-      <button type="button" id="rainBtn" class="chip" aria-pressed="false">Chuva</button>
-      <button type="button" id="notesBtn" class="chip">Caderno</button>
-    </div>
-  </div>
+<header>
+  <span class="stamp">ARQUIVO</span>
+  <h1>Casos para investigar</h1>
+  <p>Escolham um caso, juntem o grupo em volta de uma tela e comecem pela Etapa 00. O progresso de cada caso fica salvo neste aparelho.</p>
 </header>
-
-<main id="app" aria-live="polite"></main>
-
-<footer class="foot">
-  <span>Caso fictício e original • A Última Taça de Vale Alto • Dificuldade 3 de 5 • Tempo estimado: 2h30 a 3h</span>
-  <button type="button" id="resetBtn" class="chip resetbtn">↺ Recomeçar o caso</button>
-</footer>
-
-<div id="viewer" class="viewer" hidden>
-  <div class="viewer-bar">
-    <span id="viewerTitle"></span>
-    <span class="viewer-actions">
-      <button type="button" id="viewerBig" class="chip" aria-pressed="false" title="Letra grande, para ler na TV">A+</button>
-      <button type="button" id="viewerFull" class="chip">Tela cheia</button>
-      <button type="button" id="viewerClose" class="btn ghost">Fechar</button>
-    </span>
-  </div>
-  <div id="viewerBody" class="viewer-body"></div>
-</div>
-
-<aside id="notes" class="notes" hidden aria-label="Caderno do detetive">
-  <div class="notes-bar">
-    <strong>Caderno do detetive</strong>
-    <button type="button" id="notesClose" class="btn ghost">Fechar</button>
-  </div>
-  <div class="notes-body">
-    <p class="notes-help">Fica salvo só neste aparelho. Um suspeito só está eliminado quando uma prova mostra onde ele estava entre 21h05 e 21h25.</p>
-    <div id="quadro" class="quadro"></div>
-    <label class="notes-label" for="notesText">Anotações livres</label>
-    <textarea id="notesText" rows="8" placeholder="Horários, contradições, perguntas…"></textarea>
-  </div>
-</aside>
-
-<div id="modal" class="modal" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true">
-    <p id="modalText"></p>
-    <div class="modal-actions">
-      <button type="button" id="modalNo" class="btn ghost">Voltar</button>
-      <button type="button" id="modalYes" class="btn">Confirmar</button>
+<main>
+  <a class="case" href="caso-001/" data-key="caso001-v1" data-stages="4">
+    <div class="cover" style="background-image:url('caso-001/media/capa.jpg')"><span class="num">CASO 001</span></div>
+    <div class="body">
+      <h2>A Última Taça de Vale Alto</h2>
+      <div class="meta">Serra brasileira · Dificuldade 3 de 5 · 2h30 a 3h</div>
+      <p class="desc">Um empresário morre envenenado numa biblioteca trancada, na noite em que ia vender a casa da família. Cinco suspeitos, uma janela de vinte minutos.</p>
+      <div class="foot"><span class="status">Não iniciado</span><span class="btn">Jogar</span></div>
+    </div>
+  </a>
+  <div class="case soon" aria-disabled="true">
+    <div class="cover"><span class="num">CASO 002</span></div>
+    <div class="body">
+      <h2>O Mirador do Condor</h2>
+      <div class="meta">Patagônia argentina · Dificuldade 3 de 5 · 2h30 a 3h</div>
+      <p class="desc">Numa noite de tempestade, um agente de viagens cai de um mirante. A polícia diz que foi acidente. A seguradora quer ter certeza.</p>
+      <div class="foot"><span class="status">Imagens e áudios em produção</span><span class="btn">Em breve</span></div>
     </div>
   </div>
-</div>
-
-<div id="vault" class="vault" hidden aria-hidden="true">
-  <div class="dial"><div class="dial-mark"></div></div>
-  <div class="vault-text">COFRE ABERTO</div>
-</div>
-
-<div id="fx-s1" class="fx" hidden aria-hidden="true">
-  <div class="folder"><div class="folder-tab"></div><div class="folder-back"></div>
-    <div class="folder-sheet"></div><div class="folder-front"><span>DOSSIÊS · CASO 001</span></div>
-    <div class="fx-stamp">LIBERADO</div></div>
-  <div class="fx-text">SUSPEITOS LIBERADOS</div>
-</div>
-<div id="fx-s2" class="fx" hidden aria-hidden="true">
-  <div class="bag"><div class="bag-item i1"></div><div class="bag-item i2"></div><div class="bag-item i3"></div>
-    <div class="bag-body"><span>EVIDÊNCIA Nº 001</span></div>
-    <div class="tape l">EVIDÊNCIA ·&nbsp;</div><div class="tape r">LACRADA</div></div>
-  <div class="fx-text">EVIDÊNCIAS LIBERADAS</div>
-</div>
-<div id="fx-s4" class="fx" hidden aria-hidden="true">
-  <div class="env"><div class="env-letter">CONFIDENCIAL</div><div class="env-body"></div><div class="env-flap"></div>
-    <div class="seal l"><b>VA</b></div><div class="seal r"><b>VA</b></div></div>
-  <div class="fx-text">O ENVELOPE FOI ABERTO</div>
-</div>
-<audio id="fxAudio-s1" src="media/carimbo.mp3" preload="auto"></audio>
-<audio id="fxAudio-s2" src="media/lacre.mp3" preload="auto"></audio>
-<audio id="fxAudio-s4" src="media/cera.mp3" preload="auto"></audio>
-<audio id="rainAudio" src="media/chuva.mp3" loop preload="none"></audio>
-<audio id="lockAudio" src="media/trava.mp3" preload="auto"></audio>
+</main>
+<footer>Casos fictícios e originais, para jogar com amigos e família.</footer>
 <script>
-/* Sempre carrega a versão mais nova: config.js nunca vem do cache, e o resto usa o número da versão dele. */
-(function () {
-  var t = Date.now(), s = document.createElement('script');
-  s.src = 'config.js?t=' + t;
-  s.onload = function () {
-    var v = (window.CASO && window.CASO.build) || t;
-    var css = document.querySelector('link[rel=stylesheet]'); if (css) css.href = 'style.css?v=' + v;
-    var a = document.createElement('script'); a.src = 'app.js?v=' + v; document.body.appendChild(a);
-  };
-  document.body.appendChild(s);
-})();
+document.querySelectorAll('a.case[data-key]').forEach(function (a) {
+  var st = a.querySelector('.status'), s = null;
+  try { s = JSON.parse(localStorage.getItem(a.dataset.key) || 'null'); } catch (e) {}
+  if (!s) return;
+  var opened = Object.keys(s.pw || {}).length, total = +a.dataset.stages;
+  if (s.solved) { st.textContent = 'Concluído'; st.className = 'status done'; a.querySelector('.btn').textContent = 'Rever'; }
+  else if (opened) { st.textContent = 'Etapa ' + String(opened).padStart(2, '0') + ' aberta de ' + String(total).padStart(2, '0'); st.className = 'status on'; a.querySelector('.btn').textContent = 'Continuar'; }
+});
 </script>
 </body>
 </html>
