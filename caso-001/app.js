@@ -154,6 +154,8 @@
         const im = el('img', { src: await blobFor(stageId, b[1], 'image/jpeg'), alt: b[2] || '' });
         im.addEventListener('load', () => { if (im.naturalWidth > 1.2 * im.naturalHeight) im.classList.add('wide'); });
         inner.append(el('figure', {}, im, b[2] ? el('figcaption', {}, b[2]) : null));
+      } else if (k === 'audio') {
+        inner.append(el('figure', {}, el('audio', { controls: '', preload: 'metadata', src: await blobFor(stageId, b[1], 'audio/mpeg') }), b[2] ? el('figcaption', {}, b[2]) : null));
       } else if (k === 'map') inner.append(renderMap(b[1], b[2]));
     }
     return el('article', { class: 'paper' }, el('div', { class: 'paper-band' }, el('span', {}, C.band || 'CASO 001 — VALE ALTO'), el('span', {}, 'CONFIDENCIAL')), inner);
