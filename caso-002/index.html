@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caso 002 — O Mirador do Condor</title>
+<meta name="claude:search" content="Portal do Caso 002 de um jogo de investigação para jogar em grupo em casa: a morte de um agente de viagens num mirante da Patagônia. Os jogadores destrancam cinco etapas com enigmas, leem dossiês e evidências, ouvem depoimentos e acusam um suspeito.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23121315%22/%3E%3Cpath d=%22M10 7h12l-2 9a4 4 0 0 1-8 0z%22 fill=%22%23e0a43a%22/%3E%3Cpath d=%22M16 20v5M11 26h10%22 stroke=%22%23e0a43a%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="rain" aria-hidden="true"></div>
+<header class="top">
+  <div class="top-in">
+    <button class="brand" id="homeBtn" type="button">
+      <span class="stamp">Caso 002</span>
+      <span class="brand-title">O Mirador do Condor</span>
+    </button>
+    <div class="top-actions">
+      <button type="button" id="rainBtn" class="chip" aria-pressed="false">Vento</button>
+      <button type="button" id="notesBtn" class="chip">Caderno</button>
+    </div>
+  </div>
+</header>
+
+<main id="app" aria-live="polite"></main>
+
+<footer class="foot">
+  <span>Caso fictício e original • O Mirador do Condor • Dificuldade 3 de 5 • Tempo estimado: 2h30 a 3h</span>
+  <span class="foot-actions"><a class="chip" href="../">← Todos os casos</a> <button type="button" id="resetBtn" class="chip resetbtn">↺ Recomeçar o caso</button></span>
+</footer>
+
+<div id="viewer" class="viewer" hidden>
+  <div class="viewer-bar">
+    <span id="viewerTitle"></span>
+    <span class="viewer-actions">
+      <button type="button" id="viewerBig" class="chip" aria-pressed="false" title="Letra grande, para ler na TV">A+</button>
+      <button type="button" id="viewerFull" class="chip">Tela cheia</button>
+      <button type="button" id="viewerClose" class="btn ghost">Fechar</button>
+    </span>
+  </div>
+  <div id="viewerBody" class="viewer-body"></div>
+</div>
+
+<aside id="notes" class="notes" hidden aria-label="Caderno do detetive">
+  <div class="notes-bar">
+    <strong>Caderno do detetive</strong>
+    <button type="button" id="notesClose" class="btn ghost">Fechar</button>
+  </div>
+  <div class="notes-body">
+    <p class="notes-help">Fica salvo só neste aparelho. Um suspeito só está eliminado quando uma prova mostra onde ele estava entre 21h05 e 21h25.</p>
+    <div id="quadro" class="quadro"></div>
+    <label class="notes-label" for="notesText">Anotações livres</label>
+    <textarea id="notesText" rows="8" placeholder="Horários, contradições, perguntas…"></textarea>
+  </div>
+</aside>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button type="button" id="modalNo" class="btn ghost">Voltar</button>
+      <button type="button" id="modalYes" class="btn">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="vault" class="vault" hidden aria-hidden="true">
+  <div class="dial"><div class="dial-mark"></div></div>
+  <div class="vault-text">COFRE ABERTO</div>
+</div>
+
+<div id="fx-s1" class="fx" hidden aria-hidden="true">
+  <div class="folder"><div class="folder-tab"></div><div class="folder-back"></div>
+    <div class="folder-sheet"></div><div class="folder-front"><span>DOSSIÊS · CASO 002</span></div>
+    <div class="fx-stamp">LIBERADO</div></div>
+  <div class="fx-text">SUSPEITOS LIBERADOS</div>
+</div>
+<div id="fx-s2" class="fx" hidden aria-hidden="true">
+  <div class="bag"><div class="bag-item i1"></div><div class="bag-item i2"></div><div class="bag-item i3"></div>
+    <div class="bag-body"><span>EVIDÊNCIA Nº 001</span></div>
+    <div class="tape l">EVIDÊNCIA ·&nbsp;</div><div class="tape r">LACRADA</div></div>
+  <div class="fx-text">EVIDÊNCIAS LIBERADAS</div>
+</div>
+<div id="fx-s4" class="fx" hidden aria-hidden="true">
+  <div class="env"><div class="env-letter">CONFIDENCIAL</div><div class="env-body"></div><div class="env-flap"></div>
+    <div class="seal l"><b>AS</b></div><div class="seal r"><b>AS</b></div></div>
+  <div class="fx-text">O ENVELOPE FOI ABERTO</div>
+</div>
+<audio id="fxAudio-s1" src="media/carimbo.mp3" preload="auto"></audio>
+<audio id="fxAudio-s2" src="media/lacre.mp3" preload="auto"></audio>
+<audio id="fxAudio-s4" src="media/cera.mp3" preload="auto"></audio>
+<audio id="rainAudio" src="media/vento.mp3" loop preload="none"></audio>
+<audio id="lockAudio" src="media/trava.mp3" preload="auto"></audio>
+<script>
+/* Sempre carrega a versão mais nova: config.js nunca vem do cache, e o resto usa o número da versão dele. */
+(function () {
+  var t = Date.now(), s = document.createElement('script');
+  s.src = 'config.js?t=' + t;
+  s.onload = function () {
+    var v = (window.CASO && window.CASO.build) || t;
+    var css = document.querySelector('link[rel=stylesheet]'); if (css) css.href = 'style.css?v=' + v;
+    var a = document.createElement('script'); a.src = 'app.js?v=' + v; document.body.appendChild(a);
+  };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

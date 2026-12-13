@@ -2,9 +2,9 @@
   'use strict';
   const C = window.CASO;
   const app = document.getElementById('app');
-  const STORE = 'caso001-v1';
+  const STORE = C.store || 'caso001-v1';
 
-  const META = {
+  const META = C.meta || {
     s0: { num: '00', title: 'Início', desc: 'Vídeo de abertura, o relatório inicial e a planta da casa. Comecem por aqui, todos juntos.' },
     s1: { num: '01', title: 'Os suspeitos', desc: 'Fichas, histórias e os depoimentos em áudio dos cinco suspeitos.' },
     s2: { num: '02', title: 'As evidências', desc: 'Câmeras, registros, laudos, documentos e o diário de Otávio.' },
@@ -17,7 +17,7 @@
     '• Cada acusação errada: −20\n• Cada dica aberta: −5  •  Cada resposta aberta: −15\n\n' +
     '120 ou mais: Detetive Lendário  •  100 a 119: Detetive Mestre  •  80 a 99: Detetive Experiente  •  abaixo: Caso resolvido, mas com tropeços';
   const GUESS_STAGES = ['s2'];
-  const SUSPECTS = [['marina', 'Marina Ribeiro'], ['rafael', 'Rafael Ribeiro'], ['clara', 'Clara Nogueira'], ['tomas', 'Tomás Almeida'], ['julia', 'Júlia Prado']];
+  const SUSPECTS = C.suspects || [['marina', 'Marina Ribeiro'], ['rafael', 'Rafael Ribeiro'], ['clara', 'Clara Nogueira'], ['tomas', 'Tomás Almeida'], ['julia', 'Júlia Prado']];
 
   // ---------- storage (best effort)
   function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
@@ -156,7 +156,7 @@
         inner.append(el('figure', {}, im, b[2] ? el('figcaption', {}, b[2]) : null));
       } else if (k === 'map') inner.append(renderMap(b[1], b[2]));
     }
-    return el('article', { class: 'paper' }, el('div', { class: 'paper-band' }, el('span', {}, 'CASO 001 — VALE ALTO'), el('span', {}, 'CONFIDENCIAL')), inner);
+    return el('article', { class: 'paper' }, el('div', { class: 'paper-band' }, el('span', {}, C.band || 'CASO 001 — VALE ALTO'), el('span', {}, 'CONFIDENCIAL')), inner);
   }
 
   function renderMap(variant, svg) {
@@ -276,7 +276,7 @@
     app.replaceChildren(
       el('div', { class: 'hero cover' },
         el('div', { class: 'kicker' }, 'Confidencial'),
-        el('h1', {}, 'Um empresário morto na biblioteca. Cinco suspeitos.'),
+        el('h1', {}, C.headline || 'Um empresário morto na biblioteca. Cinco suspeitos.'),
         el('p', { class: 'lead' }, 'Joguem em grupo e na ordem. Cada etapa traz novas provas; as senhas são enigmas que se resolvem com elas. Usem o Caderno para anotar o que conseguirem provar. Abram o portal em um aparelho só — de preferência na TV ou num notebook que todos vejam: o caderno, o palpite e a pontuação ficam salvos nele.')),
       el('div', { class: 'stages' }, stages));
     window.scrollTo(0, 0);
@@ -440,7 +440,7 @@
     draw();
     if (solved()) showResult(man.culprit);
     return [el('section', { class: 'section' }, el('h2', {}, 'Como funciona'), el('div', { class: 'rules' }, RULES)),
-      el('section', { class: 'section' }, el('h2', {}, 'Quem matou Otávio Ribeiro?'),
+      el('section', { class: 'section' }, el('h2', {}, C.whoQ || 'Quem matou Otávio Ribeiro?'),
         el('p', { class: 'section-note' }, 'Toquem no suspeito que vocês acusam.'), grid, tally, result)];
   }
 
